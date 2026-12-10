@@ -1,4 +1,7 @@
 Flask>=3.0,<4.0
 Flask-SocketIO>=5.3,<6.0
 simple-websocket>=1.0,<2.0
+SQLAlchemy>=2.0,<3.0
+alembic>=1.13,<2.0
+pg8000>=1.31,<2.0
 

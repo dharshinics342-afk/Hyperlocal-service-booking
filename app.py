@@ -24,13 +24,17 @@ def create_app(config_class=Config):
     if app.config.get("APP_ENV") == "production":
         if not app.config.get("SECRET_KEY"):
             raise RuntimeError("Set SECRET_KEY in the production environment before starting the app.")
+        if app.config.get("DATABASE_BACKEND", "sqlite") != "postgresql":
+            raise RuntimeError("Set DATABASE_URL to a PostgreSQL connection URL in production.")
         # Production protections are enforced even if an environment override
         # or custom config class attempts to enable development settings.
         app.config.update(DEBUG=False, SESSION_COOKIE_SECURE=True)
 
-    app.config["INSTANCE_DIR"].mkdir(parents=True, exist_ok=True)
-    # Keep the SQLite file in Flask's instance directory.
-    app.config["DATABASE_PATH"].parent.mkdir(parents=True, exist_ok=True)
+    # Only create local data directories for SQLite development. Production
+    # requires PostgreSQL above and must never initialize or touch SQLite.
+    if app.config.get("DATABASE_BACKEND", "sqlite") == "sqlite":
+        app.config["INSTANCE_DIR"].mkdir(parents=True, exist_ok=True)
+        app.config["DATABASE_PATH"].parent.mkdir(parents=True, exist_ok=True)
 
     init_database_app(app)
     socketio.init_app(app, async_mode=app.config["SOCKETIO_ASYNC_MODE"])

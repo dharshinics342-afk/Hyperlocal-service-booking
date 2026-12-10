@@ -1,10 +1,10 @@
 """Customer booking requests with atomic availability and overlap checks."""
 
-import sqlite3
 import secrets
 from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, abort, flash, make_response, redirect, render_template, request, session, url_for
+from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database import get_db
@@ -97,6 +97,7 @@ def generate_completion_otp(booking_id):
     db = get_db()
     try:
         db.execute("BEGIN IMMEDIATE")
+        db.lock_booking(booking_id)
         booking = _booking_for_user(db, booking_id, user)
         if booking is None:
             db.rollback()
@@ -136,7 +137,7 @@ def generate_completion_otp(booking_id):
                 booking, user, error="This booking is no longer active.", status=409
             )
         db.commit()
-    except sqlite3.Error:
+    except SQLAlchemyError:
         db.rollback()
         booking = _booking_for_user(db, booking_id, user)
         if booking is None:
@@ -172,6 +173,7 @@ def verify_completion_otp(booking_id):
     db = get_db()
     try:
         db.execute("BEGIN IMMEDIATE")
+        db.lock_booking(booking_id)
         booking = _booking_for_user(db, booking_id, user)
         if booking is None:
             db.rollback()
@@ -211,7 +213,7 @@ def verify_completion_otp(booking_id):
                 booking, user, error="This code has already been used. Ask the customer for a current code.", status=409
             )
         db.commit()
-    except sqlite3.Error:
+    except SQLAlchemyError:
         db.rollback()
         booking = _booking_for_user(db, booking_id, user)
         if booking is None:
@@ -259,6 +261,7 @@ def create_booking():
     db = get_db()
     try:
         db.execute("BEGIN IMMEDIATE")
+        db.lock_worker(worker_id)
         worker = db.execute(
             """SELECT wp.user_id, wp.service_category, wp.hourly_rate
                FROM worker_profiles AS wp
@@ -292,11 +295,11 @@ def create_booking():
         db.rollback()
         flash(str(exc), "error")
         return redirect(url_for("services.services"))
-    except sqlite3.IntegrityError:
+    except IntegrityError:
         db.rollback()
         flash("That time was just reserved or is no longer available. Please search again.", "error")
         return redirect(url_for("services.services"))
-    except sqlite3.OperationalError:
+    except OperationalError:
         db.rollback()
         flash("We could not reserve that time right now. Please try again.", "error")
         return redirect(url_for("services.services"))

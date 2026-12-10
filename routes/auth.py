@@ -1,13 +1,15 @@
 """Customer and worker registration, login, and session routes."""
 
 import re
-import sqlite3
 import math
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from sqlalchemy import insert
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database import get_db
+from models import users
 from security import csrf_token, valid_csrf
 
 
@@ -96,18 +98,18 @@ def _register(role):
 
     db = get_db()
     try:
-        cursor = db.execute(
-            """INSERT INTO users (role, full_name, email, password_hash, phone)
-               VALUES (?, ?, ?, ?, ?)""",
-            (
-                role,
-                values["full_name"],
-                values["email"],
-                generate_password_hash(values["password"]),
-                values["phone"],
-            ),
+        user_id = db.execute(
+            insert(users)
+            .values(
+                role=role,
+                full_name=values["full_name"],
+                email=values["email"],
+                password_hash=generate_password_hash(values["password"]),
+                phone=values["phone"],
+            )
+            .returning(users.c.id)
         )
-        user_id = cursor.lastrowid
+        user_id = user_id.scalar()
         if role == "worker":
             db.execute(
                 """INSERT INTO worker_profiles
@@ -116,7 +118,7 @@ def _register(role):
                 (user_id, values["service_category"], values["hourly_rate"], values["latitude"], values["longitude"]),
             )
         db.commit()
-    except sqlite3.IntegrityError:
+    except IntegrityError:
         db.rollback()
         flash("An account with that email address already exists.", "error")
         return _auth_page(role, "register", form=request.form)

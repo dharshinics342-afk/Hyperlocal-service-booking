@@ -1,9 +1,9 @@
 """Worker-owned calendar and availability slot routes."""
 
 from datetime import date, datetime, time, timedelta, timezone
-import sqlite3
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from sqlalchemy.exc import IntegrityError
 
 from database import get_db
 from security import csrf_token, require_role, valid_csrf
@@ -93,6 +93,7 @@ def create_slot():
     db = get_db()
     try:
         db.execute("BEGIN IMMEDIATE")
+        db.lock_worker(session["user_id"])
         existing = db.execute(
             "SELECT starts_at, ends_at FROM worker_availability WHERE worker_id = ?",
             (session["user_id"],),
@@ -111,7 +112,7 @@ def create_slot():
         db.rollback()
         flash(str(exc), "error")
         return redirect(url_for("availability.calendar"))
-    except sqlite3.IntegrityError:
+    except IntegrityError:
         db.rollback()
         flash("This slot overlaps an existing slot or booking.", "error")
         return redirect(url_for("availability.calendar"))
@@ -133,6 +134,7 @@ def delete_slot(slot_id):
     db = get_db()
     try:
         db.execute("BEGIN IMMEDIATE")
+        db.lock_worker(session["user_id"])
         slot = db.execute(
             "SELECT id, starts_at, ends_at FROM worker_availability WHERE id = ? AND worker_id = ?",
             (slot_id, session["user_id"]),
@@ -147,7 +149,7 @@ def delete_slot(slot_id):
         db.rollback()
         flash(str(exc), "error")
         return redirect(url_for("availability.calendar"))
-    except sqlite3.IntegrityError:
+    except IntegrityError:
         db.rollback()
         flash("A slot with an active booking cannot be removed.", "error")
         return redirect(url_for("availability.calendar"))

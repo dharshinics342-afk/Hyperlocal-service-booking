@@ -81,7 +81,8 @@ def services():
                    JOIN users AS u ON u.id = wp.user_id AND u.role = 'worker'
                    LEFT JOIN reviews AS r ON r.worker_id = wp.user_id
                    WHERE lower(trim(wp.service_category)) = lower(trim(?))
-                   GROUP BY wp.user_id
+                   GROUP BY wp.user_id, u.full_name, wp.service_category,
+                            wp.hourly_rate, wp.latitude, wp.longitude, wp.is_available
                    ORDER BY u.full_name""",
                 (selected_category,),
             ).fetchall()]

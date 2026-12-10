@@ -1,11 +1,12 @@
 """Booking-scoped chat pages and Flask-SocketIO events."""
 
-import sqlite3
-
 from flask import Blueprint, abort, current_app, flash, get_flashed_messages, redirect, render_template, request, session, url_for
 from flask_socketio import emit, join_room
+from sqlalchemy import insert
+from sqlalchemy.exc import SQLAlchemyError
 
 from database import get_db
+from models import chat_messages
 from security import authenticated_user, csrf_token, valid_csrf
 
 
@@ -46,16 +47,17 @@ def _store_message(booking, user, message):
     """Persist one validated message and return its client-safe event data."""
     db = get_db()
     try:
-        cursor = db.execute(
-            "INSERT INTO chat_messages (booking_id, sender_id, message) VALUES (?, ?, ?)",
-            (booking["id"], user["id"], message),
-        )
+        message_id = db.execute(
+            insert(chat_messages)
+            .values(booking_id=booking["id"], sender_id=user["id"], message=message)
+            .returning(chat_messages.c.id)
+        ).scalar()
         db.commit()
         stored = db.execute(
             "SELECT id, sent_at FROM chat_messages WHERE id = ?",
-            (cursor.lastrowid,),
+            (message_id,),
         ).fetchone()
-    except sqlite3.Error:
+    except SQLAlchemyError:
         db.rollback()
         return None
     return {

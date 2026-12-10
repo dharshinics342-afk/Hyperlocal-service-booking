@@ -1,2 +1,3 @@
 # Production HTTP and WebSocket server for the existing threading mode.
 gunicorn>=27.0,<28.0
+psycopg[binary]>=3.2,<4.0

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f1e8">
+  <title>{% block title %}Hyperlocal Service Booking{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+  {% block extra_styles %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="{{ url_for('home') }}" aria-label="Hyperlocal Service Booking home">
+        <span class="brand-mark">H<span>.</span></span>
+        <span class="brand-name">Hyperlocal Service<br><span>Booking</span></span>
+      </a>
+      <nav class="header-nav" aria-label="Main navigation">
+        {% if session.get('user_id') %}
+          <a class="nav-link" href="{{ url_for('services.services') }}">Services</a>
+          <a class="nav-link" href="{{ url_for('chat.inbox') }}">Chats</a>
+          {% if session.get('role') == 'worker' %}<a class="nav-link" href="{{ url_for('availability.calendar') }}">My availability</a>{% endif %}
+          <span class="signed-in">{{ session.get('account', {}).get('full_name', 'Account') }}</span>
+          <form action="{{ url_for('auth.logout') }}" method="post" class="logout-form">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+            <button class="nav-link" type="submit">Sign out</button>
+          </form>
+        {% else %}
+          <a class="nav-link" href="{{ url_for('services.services') }}">Services</a>
+          <a class="nav-link" href="{{ url_for('auth.customer_login') }}">Sign in</a>
+          <a class="nav-button" href="{{ url_for('auth.customer_register') }}">Get started <span aria-hidden="true">↗</span></a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main class="site-main">{% block content %}{% endblock %}</main>
+  <footer class="site-footer">
+    <span class="footer-brand">Hyperlocal Service Booking</span>
+    <span>Good help, right around the corner.</span>
+  </footer>
+  <script defer src="{{ url_for('static', filename='js/service-location.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/scheduling.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

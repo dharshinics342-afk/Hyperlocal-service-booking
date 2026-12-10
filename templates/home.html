@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Hyperlocal Service Booking — local help, made simple{% endblock %}
+{% block content %}
+<section class="home-hero">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEIGHBOURHOOD, IN GOOD HANDS</p>
+    {% if account %}
+      <h1>Welcome back,<br><span>{{ account.full_name }}.</span></h1>
+      <p class="hero-description">You’re signed in as a {{ account.role }}. Your local service space is ready.</p>
+      <a class="primary-button" href="{{ url_for('home') }}">You’re all set <span aria-hidden="true">✓</span></a>
+    {% else %}
+      <h1>Small jobs.<br><span>Great neighbours.</span></h1>
+      <p class="hero-description">A simpler way to connect with skilled people who live and work close to you.</p>
+      <div class="hero-actions">
+        <a class="primary-button" href="{{ url_for('services.services') }}">Explore services <span aria-hidden="true">↗</span></a>
+        <a class="text-button" href="{{ url_for('auth.worker_register') }}">I’m a service pro <span aria-hidden="true">→</span></a>
+      </div>
+    {% endif %}
+    <div class="trust-note"><span class="trust-icon">✳</span><span>Built around your local community</span></div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="art-ring ring-one"></div><div class="art-ring ring-two"></div>
+    <div class="sun-disc"></div>
+    <div class="art-card art-card-top"><span class="mini-icon mint">✦</span><span><b>Good help, nearby</b><small>Meet your local pros</small></span><span class="online-dot"></span></div>
+    <div class="house-shape"><div class="house-roof"></div><div class="house-body"><div class="house-window window-left"></div><div class="house-window window-right"></div><div class="house-door"></div></div></div>
+    <div class="art-card art-card-bottom"><span class="avatar-stack"><i>J</i><i>M</i><i>A</i></span><span><b>Your community</b><small>Skilled hands, close by</small></span></div>
+    <span class="spark spark-a">✳</span><span class="spark spark-b">✦</span><span class="spark spark-c">·</span>
+  </div>
+</section>
+<section class="choice-section">
+  <div class="section-heading"><p class="eyebrow">A GOOD PLACE TO START</p><h2>What brings you here?</h2></div>
+  <div class="choice-grid">
+    <article class="choice-card customer-card"><div class="choice-icon">⌂</div><div><h3>I need a hand</h3><p>Create a customer account and get started.</p></div><a href="{{ url_for('auth.customer_register') }}" aria-label="Create a customer account">↗</a></article>
+    <article class="choice-card worker-card"><div class="choice-icon">✳</div><div><h3>I offer a service</h3><p>Join as a local service professional.</p></div><a href="{{ url_for('auth.worker_register') }}" aria-label="Create a worker account">↗</a></article>
+  </div>
+</section>
+{% endblock %}

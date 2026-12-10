@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Local services — Hyperlocal Service Booking{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/discovery.css') }}">{% endblock %}
+{% block content %}
+<section class="services-hero">
+  <p class="eyebrow"><span class="eyebrow-dot"></span> LOCAL SKILLS, CLOSE BY</p>
+  <h1>Find the right help<br><span>around the corner.</span></h1>
+  <p>Browse local services, get a quick hourly estimate, and see skilled pros ranked for your needs.</p>
+</section>
+<section class="discovery-wrap">
+  <div class="estimate-panel">
+    <div class="panel-heading"><span class="panel-icon">⌕</span><div><h2>Explore a service</h2><p>Choose a skill and how long you expect the work to take.</p></div></div>
+    {% if error %}<p class="service-error" role="alert">{{ error }}</p>{% endif %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="service-flashes" role="status">{% for category, message in messages %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    <form class="service-search" action="{{ url_for('services.services') }}" method="get" data-timezone-form>
+      <div class="service-field"><label for="service_category">Service</label>
+        <select id="service_category" name="service_category" required>
+          <option value="">Choose a service</option>
+          {% for item in listings %}<option value="{{ item.category }}" {% if selected_category|lower == item.category|lower %}selected{% endif %}>{{ item.category }}</option>{% endfor %}
+          {% if selected_category and selected_category|lower not in listings|map(attribute='category')|map('lower')|list %}<option value="{{ selected_category }}" selected>{{ selected_category }}</option>{% endif %}
+        </select>
+      </div>
+      <div class="service-field duration-field"><label for="duration_hours">Estimated time</label><div class="input-suffix"><input id="duration_hours" name="duration_hours" type="number" min="0.25" max="24" step="0.25" value="{{ form_data.duration_hours }}" required><span>hours</span></div></div>
+      <div class="service-field requested-time-field"><label for="requested_at">Requested date and time <span class="optional">For calendar matches</span></label><input id="requested_at" name="requested_at" type="datetime-local" data-local-input data-offset-target="requested-offset" value="{{ form_data.requested_at }}"></div>
+      <input type="hidden" id="requested-offset" name="timezone_offset" value="{{ form_data.timezone_offset }}">
+      <input type="hidden" id="customer-latitude" name="latitude" value="{{ form_data.latitude }}">
+      <input type="hidden" id="customer-longitude" name="longitude" value="{{ form_data.longitude }}">
+      <button class="location-button customer-location" type="button" data-location-button data-lat-target="customer-latitude" data-lon-target="customer-longitude"><span aria-hidden="true">⌖</span> Add my location</button>
+      <button class="primary-button search-button" type="submit">See local matches <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="location-status search-location-status" data-location-status aria-live="polite">Location helps us sort nearby workers first. It stays on this device until you search.</p>
+  </div>
+
+  {% if results %}
+    <section class="results-section" aria-live="polite">
+      <div class="results-heading"><div><p class="eyebrow">YOUR LOCAL MATCHES</p><h2>{{ selected_category }}</h2></div>
+        {% if results.estimate %}<div class="estimate-chip"><span>ESTIMATED RANGE</span><b>₹{{ '%.2f'|format(results.estimate.low) }}{% if results.estimate.low != results.estimate.high %}–₹{{ '%.2f'|format(results.estimate.high) }}{% endif %}</b><small>for {{ '%.2g'|format(results.estimate.duration) }} hour{% if results.estimate.duration != 1 %}s{% endif %}</small></div>{% endif %}
+      </div>
+      <p class="estimate-note">Estimate uses listed hourly rates and your selected duration. Final pricing is set by the service professional.</p>
+      {% if results.primary %}
+        <article class="worker-result recommended-result">
+          <div class="worker-avatar">{{ results.primary.full_name[:1]|upper }}</div>
+          <div class="worker-info"><span class="match-label"><i></i> TOP MATCH · {{ results.primary.recommendation_score }} MATCH SCORE</span><h3>{{ results.primary.full_name }}</h3><p>{{ results.primary.service_category }} <span>·</span> ₹{{ '%.2f'|format(results.primary.hourly_rate) }}/hour</p></div>
+          <div class="worker-meta"><span class="available-tag"><i></i> {{ 'Available for selected time' if results.has_requested_time else 'Available now' }}</span><span>{% if results.primary.rating is not none %}★ {{ '%.1f'|format(results.primary.rating) }} · {{ results.primary.review_count }} review{% if results.primary.review_count != 1 %}s{% endif %}{% else %}New profile · No reviews{% endif %}</span><span>{% if results.primary.distance_km is not none %}{{ '%.1f'|format(results.primary.distance_km) }} km away{% else %}Location not shared{% endif %}</span></div>
+          {% if results.has_requested_time %}
+            {% if session.get('role') == 'customer' %}
+              <form action="{{ url_for('bookings.create_booking') }}" method="post" class="booking-request-form">
+                <input type="hidden" name="csrf_token" value="{{ results.csrf_token }}"><input type="hidden" name="worker_id" value="{{ results.primary.user_id }}"><input type="hidden" name="service_category" value="{{ selected_category }}"><input type="hidden" name="requested_start" value="{{ results.requested_start }}"><input type="hidden" name="duration_hours" value="{{ results.duration_hours }}">
+                <label for="address-primary">Service address</label><input id="address-primary" name="service_address" type="text" maxlength="300" autocomplete="street-address" placeholder="Where should the service take place?" required>
+                <button class="primary-button request-booking-button" type="submit">Request this time <span aria-hidden="true">→</span></button>
+              </form>
+            {% else %}<p class="booking-signin">Sign in as a <a href="{{ url_for('auth.customer_login') }}">customer</a> to request this time.</p>{% endif %}
+          {% endif %}
+        </article>
+      {% else %}
+        <div class="no-match"><span>⌖</span><div><h3>No {{ selected_category|lower }} pros available{% if results.has_requested_time %} at that time{% else %} right now{% endif %}</h3><p>Here are other local profiles in this service. Check their availability before choosing.</p></div></div>
+      {% endif %}
+      {% if results.alternatives %}
+        <div class="alternatives-heading"><div><h3>Alternative pros</h3><p>Other workers with the same skill, ranked by rating, distance, and availability.</p></div></div>
+        <div class="alternatives-list">
+          {% for worker in results.alternatives %}
+            <article class="worker-result alternative-result">
+              <div class="worker-avatar alt-avatar">{{ worker.full_name[:1]|upper }}</div>
+              <div class="worker-info"><span class="match-label">{{ worker.recommendation_score }} MATCH SCORE</span><h3>{{ worker.full_name }}</h3><p>{{ worker.service_category }} <span>·</span> ₹{{ '%.2f'|format(worker.hourly_rate) }}/hour</p></div>
+              <div class="worker-meta"><span class="{{ 'available-tag' if worker.available else 'unavailable-tag' }}"><i></i> {% if worker.available %}{{ 'Available for selected time' if results.has_requested_time else 'Available now' }}{% else %}{{ 'No open slot at selected time' if results.has_requested_time else 'Unavailable now' }}{% endif %}</span><span>{% if worker.rating is not none %}★ {{ '%.1f'|format(worker.rating) }} · {{ worker.review_count }} review{% if worker.review_count != 1 %}s{% endif %}{% else %}New profile · No reviews{% endif %}</span><span>{% if worker.distance_km is not none %}{{ '%.1f'|format(worker.distance_km) }} km away{% else %}Location not shared{% endif %}</span></div>
+              {% if results.has_requested_time and worker.available %}
+                {% if session.get('role') == 'customer' %}
+                  <form action="{{ url_for('bookings.create_booking') }}" method="post" class="booking-request-form">
+                    <input type="hidden" name="csrf_token" value="{{ results.csrf_token }}"><input type="hidden" name="worker_id" value="{{ worker.user_id }}"><input type="hidden" name="service_category" value="{{ selected_category }}"><input type="hidden" name="requested_start" value="{{ results.requested_start }}"><input type="hidden" name="duration_hours" value="{{ results.duration_hours }}">
+                    <label for="address-worker-{{ worker.user_id }}">Service address</label><input id="address-worker-{{ worker.user_id }}" name="service_address" type="text" maxlength="300" autocomplete="street-address" placeholder="Where should the service take place?" required>
+                    <button class="primary-button request-booking-button" type="submit">Request this time <span aria-hidden="true">→</span></button>
+                  </form>
+                {% else %}<p class="booking-signin">Sign in as a <a href="{{ url_for('auth.customer_login') }}">customer</a> to request this time.</p>{% endif %}
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <section class="directory-section">
+    <div class="directory-heading"><div><p class="eyebrow">SERVICES NEAR YOU</p><h2>Browse local skills</h2></div><span>{{ listings|length }} service categor{{ 'y' if listings|length == 1 else 'ies' }}</span></div>
+    {% if listings %}
+      <div class="service-grid">
+        {% for item in listings %}
+          <a class="service-card" href="{{ url_for('services.services', service_category=item.category, duration_hours=1) }}">
+            <span class="service-symbol">✳</span><span class="service-title">{{ item.category }}</span>
+            <span class="service-summary">{{ item.available_count }} available · {{ item.worker_count }} local pro{% if item.worker_count != 1 %}s{% endif %}</span>
+            <span class="service-rate">₹{{ '%.0f'|format(item.min_rate) }}{% if item.min_rate != item.max_rate %}–{{ '%.0f'|format(item.max_rate) }}{% endif %}<small> / hour</small></span>
+            <span class="service-arrow" aria-hidden="true">↗</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="directory-empty"><span>✦</span><h3>Local services are on their way</h3><p>Once workers add their skills, they’ll appear here.</p></div>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

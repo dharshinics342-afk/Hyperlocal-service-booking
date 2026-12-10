@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% set registering = mode == 'register' %}
+{% block extra_styles %}{% if role == 'worker' and registering %}<link rel="stylesheet" href="{{ url_for('static', filename='css/discovery.css') }}">{% endif %}{% endblock %}
+{% block title %}{{ 'Create account' if registering else 'Sign in' }} — {{ role_label }} | Hyperlocal Service Booking{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-aside {{ 'worker-aside' if role == 'worker' else '' }}">
+    <a class="back-link" href="{{ url_for('home') }}"><span aria-hidden="true">←</span> Back home</a>
+    <div class="aside-message">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> {{ 'FOR YOUR NEIGHBOURHOOD' if role == 'worker' else 'LOCAL HELP STARTS HERE' }}</p>
+      <h1>{{ 'Your skills make a difference.' if role == 'worker' else 'A little help goes a long way.' }}</h1>
+      <p>{{ 'Build your local profile and connect with people nearby.' if role == 'worker' else 'Make your home to-do list feel a little lighter.' }}</p>
+    </div>
+    <div class="aside-note"><span>✦</span> Good things happen close to home.</div>
+    <div class="aside-orbit orbit-one"></div><div class="aside-orbit orbit-two"></div>
+  </div>
+  <div class="auth-main">
+    <div class="auth-card">
+      <div class="auth-topline"><span class="role-pill"><span class="pill-dot"></span>{{ role_label }} account</span><span class="step-label">{{ '01 / 01' if registering else 'WELCOME BACK' }}</span></div>
+      <h2>{{ 'Create your account' if registering else 'Good to see you' }}</h2>
+      <p class="auth-subtitle">{{ 'A few details and you’ll be ready to get started.' if registering else 'Sign in to continue to your local service space.' }}</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-list" role="status">{% for category, message in messages %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+      {% endwith %}
+      <form method="post" class="auth-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if registering %}
+          <label for="full_name">Full name</label>
+          <input id="full_name" name="full_name" type="text" autocomplete="name" maxlength="100" placeholder="e.g. Alex Morgan" required value="{{ form.get('full_name', '') if form else '' }}">
+        {% endif %}
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required value="{{ form.get('email', '') if form else '' }}">
+        {% if registering %}
+          <label for="phone">Phone number <span class="optional">Optional</span></label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="Your preferred contact number" value="{{ form.get('phone', '') if form else '' }}">
+          {% if role == 'worker' %}
+            <div class="field-row">
+              <div class="field-group"><label for="service_category">Service category</label><input id="service_category" name="service_category" type="text" maxlength="80" placeholder="e.g. Plumbing" required value="{{ form.get('service_category', '') if form else '' }}"></div>
+              <div class="field-group"><label for="hourly_rate">Hourly rate</label><div class="rate-field"><span>₹</span><input id="hourly_rate" name="hourly_rate" type="number" min="0" max="100000" step="0.01" placeholder="500" required value="{{ form.get('hourly_rate', '') if form else '' }}"></div></div>
+            </div>
+            <div class="worker-location-field">
+              <span class="location-label">Work location <span class="optional">Optional, for nearby matching</span></span>
+              <input id="latitude" name="latitude" type="hidden" value="{{ form.get('latitude', '') if form else '' }}">
+              <input id="longitude" name="longitude" type="hidden" value="{{ form.get('longitude', '') if form else '' }}">
+              <button class="location-button" type="button" data-location-button data-lat-target="latitude" data-lon-target="longitude"><span aria-hidden="true">⌖</span> Use this device’s location</button>
+              <span class="location-status" data-location-status aria-live="polite"></span>
+            </div>
+          {% endif %}
+        {% endif %}
+        <label for="password">Password{% if registering %}<span class="optional">At least 8 characters</span>{% endif %}</label>
+        <input id="password" name="password" type="password" autocomplete="{{ 'new-password' if registering else 'current-password' }}" minlength="8" maxlength="128" placeholder="{{ 'Create a password' if registering else 'Enter your password' }}" required>
+        {% if registering %}
+          <label for="confirm_password">Confirm password</label>
+          <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Enter your password again" required>
+        {% endif %}
+        <button class="primary-button submit-button" type="submit">{{ 'Create ' + role_label.lower() + ' account' if registering else 'Sign in as ' + role_label.lower() }} <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="auth-switch">{% if registering %}Already have an account? <a href="{{ url_for('auth.customer_login' if role == 'customer' else 'auth.worker_login') }}">Sign in</a>{% else %}New here? <a href="{{ url_for('auth.customer_register' if role == 'customer' else 'auth.worker_register') }}">Create an account</a>{% endif %}</p>
+      <div class="role-switch"><span>{{ 'Looking for help?' if role == 'worker' else 'Offer a local service?' }}</span><a href="{{ url_for('auth.customer_login' if role == 'worker' else 'auth.worker_login') }}">{{ 'Customer sign in' if role == 'worker' else 'Worker sign in' }} <span aria-hidden="true">↗</span></a></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

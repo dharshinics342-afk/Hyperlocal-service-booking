@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Worker availability — Hyperlocal Service Booking{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/calendar.css') }}">{% endblock %}
+{% block content %}
+<section class="calendar-page">
+  <div class="calendar-heading">
+    <div><p class="eyebrow"><span class="eyebrow-dot"></span> YOUR WORK CALENDAR</p><h1>Availability</h1><p>Open the times when customers can request your service.</p></div>
+    <a class="calendar-back" href="{{ url_for('services.services') }}">Browse services <span aria-hidden="true">↗</span></a>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="calendar-flashes" role="status">{% for category, message in messages %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+  {% endwith %}
+
+  <div class="calendar-layout">
+    <section class="week-card" aria-label="Weekly availability">
+      <div class="week-toolbar">
+        <a class="week-arrow" href="{{ url_for('availability.calendar', week_of=previous_week) }}" aria-label="Previous week">←</a>
+        <h2>Week of <time datetime="{{ week_start.isoformat() }}">{{ week_start.strftime('%b %d, %Y') }}</time></h2>
+        <a class="week-arrow" href="{{ url_for('availability.calendar', week_of=next_week) }}" aria-label="Next week">→</a>
+      </div>
+      {% if slots %}
+        <div class="slot-list">
+          {% for slot in slots %}
+            <article class="calendar-slot">
+              <span class="slot-mark"></span>
+              <div class="slot-time"><strong data-local-range data-start="{{ slot.starts_at }}" data-end="{{ slot.ends_at }}">Loading local time…</strong><small data-local-date data-start="{{ slot.starts_at }}"></small></div>
+              <form action="{{ url_for('availability.delete_slot', slot_id=slot.id) }}" method="post" class="delete-slot-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="week_of" value="{{ week_start.isoformat() }}">
+                <button type="submit" class="delete-slot" aria-label="Remove this availability slot" title="Remove slot">×</button>
+              </form>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="calendar-empty"><span>◷</span><h3>No open times this week</h3><p>Add a slot so customers can request a time that suits you.</p></div>
+      {% endif %}
+    </section>
+
+    <aside class="add-slot-card">
+      <span class="add-slot-icon">＋</span><h2>Add availability</h2><p>Set a start and end time. Times are shown in your device’s local time.</p>
+      <form action="{{ url_for('availability.create_slot') }}" method="post" class="slot-form" data-timezone-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="slot-start">Starts</label><input id="slot-start" name="starts_at" type="datetime-local" data-local-input data-offset-target="start-offset" required>
+        <input id="start-offset" name="start_offset" type="hidden" value="">
+        <label for="slot-end">Ends</label><input id="slot-end" name="ends_at" type="datetime-local" data-local-input data-offset-target="end-offset" required>
+        <input id="end-offset" name="end_offset" type="hidden" value="">
+        <p class="form-hint">Adjacent slots are okay. Overlapping times are not.</p>
+        <button class="primary-button add-slot-submit" type="submit">Add to calendar <span aria-hidden="true">→</span></button>
+      </form>
+    </aside>
+  </div>
+</section>
+{% endblock %}

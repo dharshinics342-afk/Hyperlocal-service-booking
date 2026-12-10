@@ -1,0 +1,64 @@
+# Local application data.
+/instance/
+
+# SQLite databases, journals, and sidecars (extension matching is case-insensitive).
+*.[dD][bB]
+*.[dD][bB]-*
+*.[sS][qQ][lL][iI][tT][eE]
+*.[sS][qQ][lL][iI][tT][eE]-*
+*.[sS][qQ][lL][iI][tT][eE]3
+*.[sS][qQ][lL][iI][tT][eE]3-*
+
+# Python caches and bytecode.
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local virtual environments.
+.venv/
+venv/
+ENV/
+
+# Environment files.
+.env
+.env.*
+
+# Secret and credential files.
+secret
+secret.*
+secrets
+secrets.*
+credential
+credential.*
+credentials
+credentials.*
+*_secret
+*_secret.*
+*_secrets
+*_secrets.*
+*_credential
+*_credential.*
+*_credentials
+*_credentials.*
+*.secret
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+
+# Logs and operating-system metadata.
+*.log
+*.log.*
+logs/
+.DS_Store
+Thumbs.db
+Desktop.ini

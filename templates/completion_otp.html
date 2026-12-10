@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Complete booking #{{ booking.id }} — Hyperlocal Service Booking{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/completion.css') }}">{% endblock %}
+{% block content %}
+<section class="completion-page">
+  <a class="completion-back" href="{{ url_for('chat.booking_chat', booking_id=booking.id) }}"><span aria-hidden="true">←</span> Back to booking chat</a>
+  <header class="completion-heading">
+    <p class="eyebrow"><span class="eyebrow-dot"></span> BOOKING #{{ booking.id }} · {{ booking.service_category }}</p>
+    <h1>Confirm service completion</h1>
+    <p>The customer shares a short code with the worker after the service is finished.</p>
+  </header>
+
+  {% if error %}<p class="completion-alert error" role="alert">{{ error }}</p>{% endif %}
+
+  {% if booking.status == 'completed' %}
+    <section class="completion-card completed-card" aria-live="polite">
+      <span class="completion-icon" aria-hidden="true">✓</span>
+      <h2>Booking completed</h2>
+      <p>This booking has already been verified and completed.</p>
+    </section>
+  {% elif booking.status == 'cancelled' %}
+    <section class="completion-card completed-card">
+      <span class="completion-icon" aria-hidden="true">×</span>
+      <h2>Booking cancelled</h2>
+      <p>A completion code cannot be used for a cancelled booking.</p>
+    </section>
+  {% elif current_role == 'customer' %}
+    <section class="completion-card">
+      <div class="completion-card-heading"><span class="completion-icon" aria-hidden="true">⌑</span><div><h2>Your verification code</h2><p>Generate a one-time code to share with your assigned worker.</p></div></div>
+      {% if issued_otp %}
+        <div class="issued-code" role="status">
+          <span>Share this six digit code with your worker</span>
+          <output data-issued-otp>{{ issued_otp }}</output>
+          <small>It expires at {{ expires_at.strftime('%H:%M UTC') }}. This code is shown once; keep this page open until you have shared it.</small>
+        </div>
+      {% elif otp_active %}
+        <p class="completion-alert info">A code is already active until {{ expires_at.strftime('%H:%M UTC') }}. Use the code you previously shared; a new one can be generated after it expires.</p>
+      {% else %}
+        <p class="completion-note">The code expires after 15 minutes. The worker must enter it to complete this booking.</p>
+        <form action="{{ url_for('bookings.generate_completion_otp', booking_id=booking.id) }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="primary-button completion-button" type="submit">Generate completion code <span aria-hidden="true">→</span></button>
+        </form>
+      {% endif %}
+    </section>
+  {% else %}
+    <section class="completion-card">
+      <div class="completion-card-heading"><span class="completion-icon" aria-hidden="true">⌑</span><div><h2>Verify the customer’s code</h2><p>Enter the six digit code shared by the customer to complete the booking.</p></div></div>
+      {% if otp_active %}
+        <p class="completion-note">The active code expires at {{ expires_at.strftime('%H:%M UTC') }}.</p>
+        <form action="{{ url_for('bookings.verify_completion_otp', booking_id=booking.id) }}" method="post" class="completion-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label for="completion-otp">Six digit code</label>
+          <input id="completion-otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" placeholder="000000" required>
+          <button class="primary-button completion-button" type="submit">Verify and complete <span aria-hidden="true">✓</span></button>
+        </form>
+      {% else %}
+        <p class="completion-alert info">There is no active code yet. Ask the customer to generate one first.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

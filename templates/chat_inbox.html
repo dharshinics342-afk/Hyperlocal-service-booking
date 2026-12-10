@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Your chats — Hyperlocal Service Booking{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/chat.css') }}">{% endblock %}
+{% block content %}
+<section class="chat-page chat-inbox-page">
+  <header class="chat-page-heading">
+    <p class="eyebrow"><span class="eyebrow-dot"></span> BOOKING CONVERSATIONS</p>
+    <h1>Your chats</h1>
+    <p>Keep the details for each service booking in one place.</p>
+  </header>
+  {% if bookings %}
+    <div class="chat-booking-list">
+      {% for booking in bookings %}
+        <article class="chat-booking-card">
+          <span class="chat-booking-mark" aria-hidden="true">✳</span>
+          <div class="chat-booking-info">
+            <p class="chat-booking-service">{{ booking.service_category }}</p>
+            <h2>{{ booking.other_name }}</h2>
+            <p class="chat-booking-meta">Booking #{{ booking.id }} <span aria-hidden="true">·</span> {{ booking.status|replace('_', ' ')|title }}</p>
+          </div>
+          <div class="chat-booking-actions">
+            {% if booking.status in ['pending', 'confirmed', 'in_progress'] and session.get('role') == 'customer' %}
+              <form action="{{ url_for('bookings.generate_completion_otp', booking_id=booking.id) }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="chat-completion-link" type="submit">Generate OTP</button>
+              </form>
+            {% elif booking.status in ['pending', 'confirmed', 'in_progress'] and session.get('role') == 'worker' %}
+              <a class="chat-completion-link" href="{{ url_for('bookings.completion_page', booking_id=booking.id) }}">Verify OTP</a>
+            {% else %}
+              <a class="chat-completion-link" href="{{ url_for('bookings.completion_page', booking_id=booking.id) }}">Service completion</a>
+            {% endif %}
+            <a class="primary-button chat-open-link" href="{{ url_for('chat.booking_chat', booking_id=booking.id) }}">Open chat <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="chat-empty-state">
+      <span aria-hidden="true">◌</span>
+      <h2>No booking conversations yet</h2>
+      <p>When you have a service booking, you can message the other person here.</p>
+      <a href="{{ url_for('services.services') }}">Browse local services <span aria-hidden="true">↗</span></a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

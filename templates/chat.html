@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Chat with {{ other_name }} — Hyperlocal Service Booking{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/chat.css') }}">{% endblock %}
+{% block content %}
+<section class="chat-page conversation-page" data-chat-root data-booking-id="{{ booking.id }}" data-current-user-id="{{ current_user_id }}">
+  <a class="chat-back-link" href="{{ url_for('chat.inbox') }}"><span aria-hidden="true">←</span> All chats</a>
+  <header class="conversation-heading">
+    <div class="conversation-avatar" aria-hidden="true">{{ other_name[:1]|upper }}</div>
+    <div>
+      <p class="eyebrow">{{ booking.service_category }} · BOOKING #{{ booking.id }}</p>
+      <h1>{{ other_name }}</h1>
+    </div>
+    <span class="chat-connection" data-chat-connection aria-live="polite">Connecting…</span>
+  </header>
+  <section class="conversation-card" aria-label="Booking messages">
+    <div class="conversation-context">
+      <strong>{{ booking.service_category }}</strong>
+      <div class="conversation-context-actions">
+        <span>{{ booking.status|replace('_', ' ')|title }} booking</span>
+        <a href="{{ url_for('bookings.completion_page', booking_id=booking.id) }}">Service completion <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <ol class="chat-history" data-chat-history aria-live="polite" aria-relevant="additions text">
+      {% for message in messages %}
+        <li class="chat-message {{ 'chat-message-own' if message.sender_id == current_user_id else '' }}" data-message-id="{{ message.id }}">
+          <span class="chat-message-author">{{ 'You' if message.sender_id == current_user_id else message.sender_name }}</span>
+          <p>{{ message.message }}</p>
+          <time data-chat-time datetime="{{ message.sent_at }}">{{ message.sent_at }}</time>
+        </li>
+      {% else %}
+        <li class="chat-empty-message" data-chat-empty>Say hello to start the conversation.</li>
+      {% endfor %}
+    </ol>
+    <p class="chat-error" data-chat-error role="status" {% if not chat_error %}hidden{% endif %}>{{ chat_error or '' }}</p>
+    <form class="chat-compose" data-chat-form method="post" action="{{ url_for('chat.send_message_fallback', booking_id=booking.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="visually-hidden" for="chat-message">Message</label>
+      <textarea id="chat-message" name="message" rows="2" maxlength="1000" placeholder="Write a message…" required data-chat-input></textarea>
+      <button class="primary-button chat-send-button" type="submit" data-chat-send>Send <span aria-hidden="true">↑</span></button>
+    </form>
+    <p class="chat-helper">Messages are visible to you and the other person on this booking.</p>
+  </section>
+</section>
+{% endblock %}
+{% block extra_scripts %}
+  <script defer src="https://cdn.socket.io/4.8.4/socket.io.min.js" crossorigin="anonymous"></script>
+  <script defer src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

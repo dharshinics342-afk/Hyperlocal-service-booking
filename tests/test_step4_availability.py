@@ -115,7 +115,8 @@ class Step4AvailabilityTests(unittest.TestCase):
         response = self.add_slot(worker)
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Availability slot added", response.data)
-        response = worker.get("/availability")
+        week_of = self.start.date().isoformat()
+        response = worker.get(f"/availability?week_of={week_of}")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Loading local time", response.data)
 

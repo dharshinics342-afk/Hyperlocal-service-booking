@@ -1,12 +1,8 @@
-"""Portable SQLAlchemy Core schema shared by SQLite and PostgreSQL.
-
-This metadata describes the current application schema. It is used by the
-request database layer for portable inserts, tests, and Alembic migrations.
-"""
 
 from sqlalchemy import (
     CheckConstraint,
     Column,
+    Double,
     ForeignKey,
     Index,
     Integer,
@@ -15,7 +11,6 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
-    REAL,
 )
 
 
@@ -34,8 +29,6 @@ users = Table(
     CheckConstraint("role IN ('customer', 'worker')", name="ck_users_role"),
 )
 
-# lower(email) is supported by both target databases and keeps uniqueness
-# case-insensitive for direct writes as well as normalized application input.
 Index("uq_users_email_ci", func.lower(users.c.email), unique=True)
 
 worker_profiles = Table(
@@ -49,13 +42,14 @@ worker_profiles = Table(
     ),
     Column("service_category", Text, nullable=False),
     Column("description", Text),
-    Column("hourly_rate", REAL, nullable=False, server_default="0"),
-    Column("latitude", REAL),
-    Column("longitude", REAL),
+    Column("hourly_rate", Double, nullable=False, server_default="0"),
+    Column("latitude", Double),
+    Column("longitude", Double),
     Column("is_available", Integer, nullable=False, server_default="1"),
     CheckConstraint("hourly_rate >= 0", name="ck_worker_profiles_hourly_rate"),
     CheckConstraint("is_available IN (0, 1)", name="ck_worker_profiles_available"),
 )
+
 Index(
     "idx_workers_category_available",
     worker_profiles.c.service_category,
@@ -75,8 +69,14 @@ worker_availability = Table(
     Column("starts_at", Text, nullable=False),
     Column("ends_at", Text, nullable=False),
     CheckConstraint("ends_at > starts_at", name="ck_worker_availability_interval"),
-    UniqueConstraint("worker_id", "starts_at", "ends_at", name="uq_worker_availability_slot"),
+    UniqueConstraint(
+        "worker_id",
+        "starts_at",
+        "ends_at",
+        name="uq_worker_availability_slot",
+    ),
 )
+
 Index(
     "idx_availability_worker_time",
     worker_availability.c.worker_id,
@@ -94,7 +94,7 @@ bookings = Table(
     Column("service_address", Text, nullable=False),
     Column("scheduled_at", Text, nullable=False),
     Column("scheduled_end", Text),
-    Column("estimated_cost", REAL, nullable=False),
+    Column("estimated_cost", Double, nullable=False),
     Column("status", Text, nullable=False, server_default="pending"),
     Column("otp_hash", Text),
     Column("otp_expires_at", Text),
@@ -105,6 +105,7 @@ bookings = Table(
         name="ck_bookings_status",
     ),
 )
+
 Index("idx_bookings_customer_created", bookings.c.customer_id, bookings.c.created_at.desc())
 Index("idx_bookings_worker_created", bookings.c.worker_id, bookings.c.created_at.desc())
 Index(
@@ -138,4 +139,9 @@ chat_messages = Table(
     Column("message", Text, nullable=False),
     Column("sent_at", Text, nullable=False, server_default=func.current_timestamp()),
 )
-Index("idx_chat_booking_sent", chat_messages.c.booking_id, chat_messages.c.sent_at)
+
+Index(
+    "idx_chat_booking_sent",
+    chat_messages.c.booking_id,
+    chat_messages.c.sent_at,
+)

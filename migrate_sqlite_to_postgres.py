@@ -19,7 +19,7 @@ from database_urls import prepare_database_url
 from models import bookings, chat_messages, reviews, users, worker_availability, worker_profiles
 
 
-BASELINE_REVISION = "0001_portable_schema"
+BASELINE_REVISION ="0002_fix_real_precision"
 TABLES = (users, worker_profiles, worker_availability, bookings, reviews, chat_messages)
 TABLES_BY_NAME = {table.name: table for table in TABLES}
 SEQUENCE_TABLES = (users, worker_availability, bookings, reviews, chat_messages)
@@ -184,25 +184,50 @@ def _verify_foreign_keys(connection):
                 )
 
 
+
 def _verify_snapshot(connection, snapshot):
     counts = {}
     for table in TABLES:
         expected = snapshot[table.name]
         primary_key = list(table.primary_key.columns)
         query = select(table).order_by(*primary_key)
-        actual = [dict(row) for row in connection.execute(query).mappings().all()]
+        actual = [
+            dict(row)
+            for row in connection.execute(query).mappings().all()
+        ]
         counts[table.name] = len(actual)
+
         if len(actual) != len(expected):
-            raise MigrationError(f"Record count mismatch after import for {table.name}.")
-        if actual != expected:
             raise MigrationError(
-                f"Imported values or IDs differ from SQLite for {table.name}; import rolled back."
+                f"Record count mismatch after import for {table.name}."
             )
+
+        for row_number, (expected_row, actual_row) in enumerate(
+            zip(expected, actual), start=1
+        ):
+            for column in table.columns:
+                column_name = column.name
+                expected_value = expected_row[column_name]
+                actual_value = actual_row[column_name]
+
+                if expected_value != actual_value:
+                    raise MigrationError(
+                        f"Verification mismatch: table={table.name}, "
+                        f"column={column_name}, row={row_number}, "
+                        f"SQLite type={type(expected_value).__name__}, "
+                        f"PostgreSQL type={type(actual_value).__name__}; "
+                        "import rolled back."
+                    )
+
         for column_name in HASH_COLUMNS.get(table.name, ()):
             old_hashes = [row[column_name] for row in expected]
             new_hashes = [row[column_name] for row in actual]
             if old_hashes != new_hashes:
-                raise MigrationError(f"Hash values changed during import for {table.name}.{column_name}.")
+                raise MigrationError(
+                    f"Hash values changed during import for "
+                    f"{table.name}.{column_name}."
+                )
+
     _verify_foreign_keys(connection)
     return counts
 
